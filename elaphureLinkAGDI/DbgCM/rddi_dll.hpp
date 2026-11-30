@@ -61,4 +61,8 @@ enum {
 extern RDDIHandle k_rddi_handle;
 extern int        k_rddi_if_index;
 
+int HWResetPulse();
+int HWResetAssert();
+int HWResetDeassert(bool waitForStable = true);
+
 } // namespace rddi

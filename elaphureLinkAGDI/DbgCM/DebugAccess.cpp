@@ -43,6 +43,7 @@
 #include "SWD.h"
 #include "Trace.h"
 #include "PDSCDebug.h"
+#include "rddi_dll.hpp"
 #include "DSMonitor.h"
 #include "CSTF.h"
 #include "ETB.h"
@@ -616,23 +617,9 @@ int DebugAccessRecovery(void)
                     if (status)
                         goto early_end;
                 } else {
-#endif // DBGCM_DBG_DESCRIPTION \
-    //---TODO:                  \
-    // Deassert HW Chip Reset
-                    DEVELOP_MSG("Todo: \nDeassert HW Chip Reset");
-
-                    // Reset Recovery (Reset Pulse can be extended by External Circuits)
-                    // Wait until nRESET is deasserted (max 1s)
-
-                    //---TODO:
-                    // Wait for HW Chip Reset Pin to stabilize (Reset Recovery);
-                    // Use 1 second timeout
-                    DEVELOP_MSG("Todo: \nWait for HW Chip Reset Pin to stabilize (Reset Recovery)");
-                    // n = GetTickCount();
-                    // do {
-                    //   - Read Reset Pin
-                    //   - Reset Deasserted (nRESET HIGH) => break;
-                    // } while ((GetTickCount() - n) < 1000);
+#endif // DBGCM_DBG_DESCRIPTION
+                    // Deassert HW Chip Reset & wait until nRESET is deasserted (max 1s)
+                    rddi::HWResetDeassert(true);
                 }
 
                 Sleep(5);
@@ -744,13 +731,9 @@ int ConfigureDebugAccessRecovery(AG_RECOVERY *pRecovery)
                 return (status);
             }
         } else {
-#endif // DBGCM_DBG_DESCRIPTION \
-    // Assert HW Chip Reset
-
-            //---TODO:
+#endif // DBGCM_DBG_DESCRIPTION
             // Assert HW Chip Reset
-            DEVELOP_MSG("Todo: \nAssert HW Chip Reset");
-
+            rddi::HWResetAssert();
 #if DBGCM_DBG_DESCRIPTION
         }
 #endif // DBGCM_DBG_DESCRIPTION
@@ -768,12 +751,9 @@ int ConfigureDebugAccessRecovery(AG_RECOVERY *pRecovery)
                 return (status);
             }
         } else {
-#endif // DBGCM_DBG_DESCRIPTION \
-    // Deassert HW Chip Reset
-
-            //---TODO:
+#endif // DBGCM_DBG_DESCRIPTION
             // Deassert HW Chip Reset
-            DEVELOP_MSG("Todo: \nDeassert HW Chip Reset");
+            rddi::HWResetDeassert(true);
 #if DBGCM_DBG_DESCRIPTION
         }
 #endif // DBGCM_DBG_DESCRIPTION

@@ -269,6 +269,8 @@ void SocketClient::do_data_process()
                 }
 
                 case ID_DAP_ResetTarget: {
+                    int status = *(p + 1);
+                    set_consumer_status(status == 0 ? DAP_RES_OK : DAP_RES_ERROR);
                     p += 3;
                     break;
                 }

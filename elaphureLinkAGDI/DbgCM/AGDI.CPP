@@ -1490,14 +1490,12 @@ U32 InitTarget(void)
     }
 
     if (MonConf.Opt & INIT_RST_PULSE) {
-        //---TODO:
         // HW Chip Reset (pulse)
-        DEVELOP_MSG("Todo: \nHW Chip Reset (pulse)");
+        rddi::HWResetPulse();
     }
     if (MonConf.Opt & INIT_RST_HOLD) {
-        //---TODO:
         // Assert HW Chip Reset
-        DEVELOP_MSG("Todo: \nAssert HW Chip Reset");
+        rddi::HWResetAssert();
     }
 
     if (MonConf.Opt & PORT_SW) {
@@ -1640,9 +1638,8 @@ U32 InitTarget(void)
 #endif // DBGCM_WITHOUT_STOP
 
         if (MonConf.Opt & INIT_RST_HOLD) {
-            //---TODO:
             // Deassert HW Chip Reset
-            DEVELOP_MSG("Todo: \nDeassert HW Chip Reset");
+            rddi::HWResetDeassert(true);
 
             // 02.10.2019: Device check if connection under reset. Not all devices are fully accessible under reset.
             if (pCbFunc(AG_CB_CHECKDEVICE, NULL)) { // Genuine device check, called here after DAP is ready for accesses
@@ -2363,21 +2360,12 @@ DWORD ResetTarget(void)
     switch (MonConf.Opt & RESET_TYPE) {
         case RESET_HW:
             // HW Chip Reset
-            {
-                uint8_t  reset_command = ID_DAP_ResetTarget;
-                uint8_t *command_array = &reset_command;
-                int      req_len       = 1;
+            status = rddi::HWResetPulse();
+            if (status)
+                goto end;
+            break;
 
-                uint8_t  response_command       = 0; // unused
-                uint8_t *response_command_array = &reset_command;
-                int      res_len                = 1;
-
-                status = rddi::CMSIS_DAP_Commands(rddi::k_rddi_handle, 1, &command_array, &req_len, &response_command_array, &res_len);
-                if (status)
-                    goto end;
-                break;
-            }
-
+        default: // Autodetect: use SYSRESETREQ on Cortex-M / ARMv8-M
         case RESET_SW_SYS:
             val = SYSRESETREQ;
 
@@ -2423,12 +2411,6 @@ DWORD ResetTarget(void)
             }
 #endif // DBGCM_V8M
 
-            break;
-        default:
-            //---TODO:
-            // Autodetect Reset Type (according to selected device) and execute it
-            DEVELOP_MSG("Todo: \nAutodetect Reset Type (according to selected device) and execute it");
-            break;
     }
 
         //if (MonConf.Opt & BOOT_RUN) {

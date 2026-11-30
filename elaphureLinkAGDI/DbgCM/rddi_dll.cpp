@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "rddi_dll.hpp"
+#include "dap.hpp"
 
 namespace rddi
 {
@@ -46,4 +47,55 @@ decltype(::CMSIS_DAP_SWJ_Pins)     *CMSIS_DAP_SWJ_Pins     = nullptr;
 
 RDDIHandle k_rddi_handle;
 int        k_rddi_if_index = -1;
+
+int HWResetPulse()
+{
+    if (!CMSIS_DAP_Commands) {
+        return RDDI_DAP_ERROR_NO_DLL;
+    }
+
+    uint8_t  reset_command          = ID_DAP_ResetTarget;
+    uint8_t *command_array          = &reset_command;
+    int      req_len                = 1;
+
+    uint8_t  response_command       = 0;
+    uint8_t *response_command_array = &response_command;
+    int      res_len                = 1;
+
+    int status = CMSIS_DAP_Commands(k_rddi_handle, 1, &command_array, &req_len, &response_command_array, &res_len);
+    if (status == RDDI_SUCCESS) {
+        return 0;
+    }
+
+    // Fallback to SWJ_Pins nRESET pulse if DAP_ResetTarget failed
+    if (CMSIS_DAP_SWJ_Pins) {
+        int res = 0;
+        status = CMSIS_DAP_SWJ_Pins(k_rddi_handle, 0x80 /* nRESET */, 0x00 /* LOW */, &res, 0);
+        if (status == RDDI_SUCCESS) {
+            Sleep(20);
+            status = CMSIS_DAP_SWJ_Pins(k_rddi_handle, 0x80 /* nRESET */, 0x80 /* HIGH */, &res, 1000000);
+        }
+    }
+    return status;
+}
+
+int HWResetAssert()
+{
+    if (!CMSIS_DAP_SWJ_Pins) {
+        return RDDI_DAP_ERROR_NO_DLL;
+    }
+    int res = 0;
+    return CMSIS_DAP_SWJ_Pins(k_rddi_handle, 0x80 /* nRESET */, 0x00 /* LOW */, &res, 0);
+}
+
+int HWResetDeassert(bool waitForStable)
+{
+    if (!CMSIS_DAP_SWJ_Pins) {
+        return RDDI_DAP_ERROR_NO_DLL;
+    }
+    int res = 0;
+    int wait_us = waitForStable ? 1000000 : 0; // wait up to 1s for nRESET to return HIGH
+    return CMSIS_DAP_SWJ_Pins(k_rddi_handle, 0x80 /* nRESET */, 0x80 /* HIGH */, &res, wait_us);
+}
+
 } // namespace rddi

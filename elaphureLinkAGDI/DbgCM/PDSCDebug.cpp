@@ -4015,16 +4015,7 @@ U32 PDSCDebug_ResetHardware(BYTE bPreReset)
     // Execute default functionality
 
     // HW Chip Reset
-    uint8_t  reset_command = ID_DAP_ResetTarget;
-    uint8_t *command_array = &reset_command;
-    int      req_len       = 1;
-
-    uint8_t  response_command       = 0; // unused
-    uint8_t *response_command_array = &reset_command;
-    int      res_len                = 1;
-
-    rddi::CMSIS_DAP_Commands(rddi::k_rddi_handle, 1, &command_array, &req_len, &response_command_array, &res_len);
-
+    rddi::HWResetPulse();
 
     if (!bPreReset) { // Doesn't make sense to recover here. We haven't connected yet.
         status = _ResetRecovery();
@@ -4071,10 +4062,8 @@ U32 PDSCDebug_ResetHardwareAssert(void)
 
     // Execute default functionality
 
-    //---TODO:
     // Assert HW Chip Reset
-    DEVELOP_MSG("Todo: \nAssert HW Chip Reset");
-
+    status = rddi::HWResetAssert();
 
 end:
 
@@ -4084,7 +4073,6 @@ end:
 
 U32 PDSCDebug_ResetHardwareDeassert(void)
 {
-    BYTE io     = 0;
     U32  status = 0;
 
     // Execute PDSC implementation
@@ -4099,22 +4087,8 @@ U32 PDSCDebug_ResetHardwareDeassert(void)
 
     // Execute default functionality
 
-    //---TODO:
-    // Deassert HW Chip Reset
-    DEVELOP_MSG("Todo: \nDeassert HW Chip Reset");
-
-    // Reset Recovery (Reset Pulse can be extended by External Circuits)
-    // Wait until nRESET is deasserted (max 1s)
-
-    //---TODO:
-    // Wait for HW Chip Reset Pin to stabilize (Reset Recovery);
-    // Use 1 second timeout
-    DEVELOP_MSG("Todo: \nWait for HW Chip Reset Pin to stabilize (Reset Recovery)");
-    // n = GetTickCount();
-    // do {
-    //   - Read Reset Pin
-    //   - Reset Deasserted (nRESET HIGH) => break;
-    // } while ((GetTickCount() - n) < 1000);
+    // Deassert HW Chip Reset & wait until nRESET is deasserted (max 1s)
+    status = rddi::HWResetDeassert(true);
 
 end:
 

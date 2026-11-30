@@ -238,14 +238,12 @@ void CSetupDbg::Update(void)
             if ((MonConf.Opt & PORT_SW) || ((MonConf.Opt & JTAG_MANUAL) == 0)) {
                 // Update the device list when in automatic mode
                 if (MonConf.Opt & INIT_RST_PULSE) {
-                    //---TODO:
                     // HW Chip Reset (pulse)
-                    DEVELOP_MSG("Todo: \nHW Chip Reset (pulse)");
+                    rddi::HWResetPulse();
                 }
                 if (MonConf.Opt & INIT_RST_HOLD) {
-                    //---TODO:
                     // Assert HW Chip Reset
-                    DEVELOP_MSG("Todo: \nAssert HW Chip Reset");
+                    rddi::HWResetAssert();
                 }
                 if (MonConf.Opt & PORT_SW) {
                     if (MonConf.Opt & USE_SWJ) {
@@ -274,9 +272,8 @@ void CSetupDbg::Update(void)
                     }
                 }
                 if (MonConf.Opt & INIT_RST_HOLD) {
-                    //---TODO:
                     // Deassert HW Chip Reset
-                    DEVELOP_MSG("Todo: \nDeassert HW Chip Reset");
+                    rddi::HWResetDeassert(true);
                 }
             }
             //---TODO:

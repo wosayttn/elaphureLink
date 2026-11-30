@@ -2,49 +2,78 @@ name: Build Binary
 
 on:
   push:
+    branches:
+      - '**'
     paths-ignore:
-      - '*.md'
+      - '**/*.md'
       - 'assets/**'
   pull_request:
-      paths-ignore:
-      - '*.md'
+    paths-ignore:
+      - '**/*.md'
       - 'assets/**'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
 
 jobs:
   build:
-    runs-on: windows-2019
+    runs-on: windows-2022
     env:
       POWERSHELL_TELEMETRY_OPTOUT: 1
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
-    - uses: microsoft/setup-msbuild@v1.1
+      - name: Ensure fallback git tag
+        run: |
+          if (-not (git describe 2>$null)) {
+            git -c user.name="github-actions" -c user.email="github-actions@github.com" tag -a "0.0.0.0" -m "CI fallback tag"
+          }
 
-    - name: Clear local NuGet cache (workaround for failed restores on windows-latest)
-      run: dotnet nuget locals all --clear
+      - uses: microsoft/setup-msbuild@v2
 
-    - name: Restore Nuget package
-      run: msbuild elaphureLink.sln -t:restore -p:RestorePackagesConfig=true
+      - name: Restore NuGet packages
+        run: msbuild elaphureLink.sln -t:restore -p:RestorePackagesConfig=true -p:Platform=x64
 
-    - name: Build Debug Version
-      run: msbuild elaphureLink.sln -target:elaphureLinkWpf\elaphureLink_Wpf -m /property:Configuration=Debug
+      - name: Build Debug Version
+        run: msbuild elaphureLink.sln -target:elaphureLinkWpf\elaphureLink_Wpf -m -p:Configuration=Debug -p:Platform=x64 -p:PlatformToolset=v143
 
-    - name: Build Release Version
-      run: msbuild elaphureLink.sln -target:elaphureLinkWpf\elaphureLink_Wpf -m /property:Configuration=Release
+      - name: Build Release Version
+        run: msbuild elaphureLink.sln -target:elaphureLinkWpf\elaphureLink_Wpf -m -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143
 
-    - name: Prepare artifacts
-      run: rm bin\* -vb -Recurse -Force -Include *.exp, *.idb, *.ilk, *.iobj, *.ipdb, *.lastbuildstate, *.lib, *.obj, *.res, *.tlog
+      - name: Prepare artifacts
+        run: |
+          if (Test-Path bin) {
+            Remove-Item -Path bin\* -Recurse -Force -Include *.exp, *.idb, *.ilk, *.iobj, *.ipdb, *.lastbuildstate, *.lib, *.obj, *.res, *.tlog
+          }
 
-    - name: Upload debug version artifacts
-      uses: actions/upload-artifact@v4
-      with:
+      - name: Upload debug version artifacts
+        uses: actions/upload-artifact@v4
+        with:
           name: elaphureLink_Windows_x64_debug
           path: bin/x64/Debug
+          if-no-files-found: error
 
-    - name: Upload release version artifacts
-      uses: actions/upload-artifact@v4
-      with:
+      - name: Upload release version artifacts
+        uses: actions/upload-artifact@v4
+        with:
           name: elaphureLink_Windows_x64_release
           path: bin/x64/Release
+          if-no-files-found: error
+
+      - name: Upload assets to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path bin/x64/Release/* -DestinationPath elaphureLink_Windows_x64_release.zip -Force
+          gh release upload "${{ github.event.release.tag_name }}" elaphureLink_Windows_x64_release.zip --clobber

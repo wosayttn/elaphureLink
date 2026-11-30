@@ -36,6 +36,7 @@
 #include "ELF.h"
 #include "Flash.h"
 #include "Debug.h"
+#include "rddi_dll.hpp"
 
 #if DBGCM_DBG_DESCRIPTION
 #include "PDSCDebug.h"
@@ -1740,14 +1741,16 @@ static void RunFlashAppl(void)
             return;
         }
     } else {
-        //---TODO:
         // HW Chip Reset
-        DEVELOP_MSG("Todo: \nHW Chip Reset after flash load");
+        status = rddi::HWResetPulse();
+        if (status) {
+            OutError(status);
+            return;
+        }
     }
 #else  // DBGCM_DBG_DESCRIPTION
-    //---TODO:
     // HW Chip Reset
-    DEVELOP_MSG("Todo: \nHW Chip Reset after flash load");
+    rddi::HWResetPulse();
 #endif // DBGCM_DBG_DESCRIPTION
 
     txtout("Application running ...\n");
